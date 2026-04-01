@@ -1,0 +1,42 @@
+{
+  "name": "real-mind-chatbot",
+  "version": "2.0.0",
+  "description": "Advanced AI-Powered Multi-Functional Messenger Bot",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "login": "node login.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "fca-project-orion": "latest",
+    "axios": "^1.6.0",
+    "fs-extra": "^11.2.0",
+    "path": "^0.12.7",
+    "canvas": "^2.11.2",
+    "mongoose": "^7.5.0",
+    "moment-timezone": "^0.5.43",
+    "chalk": "^4.1.2",
+    "gradient-string": "^2.0.2",
+    "cheerio": "^1.0.0-rc.12",
+    "form-data": "^4.0.0",
+    "request": "^2.88.2",
+    "child_process": "^1.0.2",
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "google-generative-ai": "latest",
+    "youtube-search-api": "latest",
+    "ytdl-core": "latest",
+    "fb-video-downloader": "latest",
+    "string-similarity": "^4.0.4",
+    "node-cron": "^3.0.2",
+    "npmlog": "^7.0.1",
+    "tinyurl": "^1.1.7"
+  },
+  "author": "Md SaAd Hossain",
+  "license": "MIT"
+}
