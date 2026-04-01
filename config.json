@@ -1,0 +1,22 @@
+{
+  "botName": "Izumi",
+  "prefix": ".",
+  "adminBot": ["61550670293729"], 
+  "geminiApiKey": "আপনার_জেমিনি_এপিআই_কি_এখানে",
+  "database": {
+    "type": "mongodb",
+    "uriMongodb": "mongodb+srv://saad_db_user:saad2904@cluster0.jqw8e8o.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0"
+  },
+  "reactUnsend": {
+    "enable": true,
+    "emoji": "👎"
+  },
+  "optionsFca": {
+    "forceLogin": true,
+    "listenEvents": true,
+    "selfListen": false,
+    "logLevel": "error",
+    "online": true,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+  }
+}
