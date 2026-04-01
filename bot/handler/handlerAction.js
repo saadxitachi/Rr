@@ -1,6 +1,6 @@
 const fs = require("fs-extra");
 const path = require("path");
-const { GoogleGenerativeAI } = require("@google-generative-ai/generative-ai");
+const { GoogleGenerativeAI } = require("@google-generative-ai");
 
 module.exports = async function ({ api, event, config }) {
     const { threadID, messageID, body, senderID } = event;
@@ -14,13 +14,11 @@ module.exports = async function ({ api, event, config }) {
         const threadData = fs.readJsonSync(threadSettingsPath);
         const settings = threadData[threadID];
 
-        // যদি এই গ্রুপে Admin-Only মোড অন থাকে
         if (settings && settings.onlyAdmin) {
             const threadInfo = await api.getThreadInfo(threadID);
             const isGroupAdmin = threadInfo.adminIDs.some(admin => admin.id === senderID);
             const isBotAdmin = adminBot.includes(senderID);
 
-            // যদি ইউজার অ্যাডমিন না হয়, তবে তাকে রিপ্লাই দিবে না
             if (!isGroupAdmin && !isBotAdmin) {
                 if (settings.showNoti) {
                     return api.sendMessage(`⛔ Access Denied! This group is in Admin-Only mode. Only admins can use ${botName} here.`, threadID, messageID);
@@ -37,7 +35,6 @@ module.exports = async function ({ api, event, config }) {
     if (body.startsWith(prefix)) {
         const cmdName = commandName.slice(prefix.length);
 
-        // যদি কেউ শুধু প্রিফিক্স দেয় (যেমন: ".")
         if (cmdName === "") {
             return api.sendMessage(`Yes, I'm ${botName}! How can I assist you today? Type "${prefix}help" to see all commands. ✨`, threadID, messageID);
         }
@@ -53,7 +50,6 @@ module.exports = async function ({ api, event, config }) {
                 return api.sendMessage(`❌ Error: Something went wrong while executing the "${cmdName}" command.`, threadID, messageID);
             }
         } else {
-            // কমান্ড খুঁজে না পেলে
             return api.sendMessage(`❌ Invalid Command! Type "${prefix}help" to view the available command list.`, threadID, messageID);
         }
     }
@@ -63,14 +59,18 @@ module.exports = async function ({ api, event, config }) {
     const isMentioned = body.toLowerCase().includes(botName.toLowerCase());
 
     if (!isGroup || isMentioned) {
+        // এপিআই কি না থাকলে এআই কাজ করবে না কিন্তু এরর দিবে না
+        if (!geminiApiKey || geminiApiKey === "") {
+            return; 
+        }
+
         try {
-            // Typing Indicator শুরু
             api.sendTypingIndicator(threadID);
 
             const genAI = new GoogleGenerativeAI(geminiApiKey);
             const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
-            const prompt = `Your name is ${botName}. You are a helpful and friendly AI assistant. Answer the following message naturally in English or Bengali (based on the user's language). User says: ${body}`;
+            const prompt = `Your name is ${botName}. You are a helpful and friendly AI assistant. Answer naturally. User says: ${body}`;
             
             const result = await model.generateContent(prompt);
             const response = await result.response;
@@ -79,8 +79,6 @@ module.exports = async function ({ api, event, config }) {
             return api.sendMessage(text, threadID, messageID);
         } catch (error) {
             console.error("AI Error:", error);
-            return api.sendMessage("I'm sorry, I'm experiencing some technical difficulties. Please try again later.", threadID, messageID);
         }
     }
 };
-      
