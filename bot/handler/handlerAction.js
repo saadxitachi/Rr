@@ -1,44 +1,19 @@
 const fs = require("fs-extra");
 const path = require("path");
-const { GoogleGenerativeAI } = require("@google-generative-ai");
+const { GoogleGenerativeAI } = require("@google/generative-ai");
 
 module.exports = async function ({ api, event, config }) {
     const { threadID, messageID, body, senderID } = event;
-    const { prefix, botName, geminiApiKey, adminBot } = config;
+    const { prefix, botName, geminiApiKey } = config;
 
     if (!body) return;
-
-    // ১. Admin-Only চেক (গ্রুপ সেটিংস লোড করা)
-    const threadSettingsPath = path.join(__dirname, "../../cache/threadData.json");
-    if (fs.existsSync(threadSettingsPath)) {
-        const threadData = fs.readJsonSync(threadSettingsPath);
-        const settings = threadData[threadID];
-
-        if (settings && settings.onlyAdmin) {
-            const threadInfo = await api.getThreadInfo(threadID);
-            const isGroupAdmin = threadInfo.adminIDs.some(admin => admin.id === senderID);
-            const isBotAdmin = adminBot.includes(senderID);
-
-            if (!isGroupAdmin && !isBotAdmin) {
-                if (settings.showNoti) {
-                    return api.sendMessage(`⛔ Access Denied! This group is in Admin-Only mode. Only admins can use ${botName} here.`, threadID, messageID);
-                }
-                return; 
-            }
-        }
-    }
 
     const args = body.trim().split(/ +/);
     const commandName = args[0].toLowerCase();
 
-    // ২. কমান্ড হ্যান্ডলার (Prefix Logic)
+    // ১. কমান্ড হ্যান্ডলার (Prefix Logic)
     if (body.startsWith(prefix)) {
         const cmdName = commandName.slice(prefix.length);
-
-        if (cmdName === "") {
-            return api.sendMessage(`Yes, I'm ${botName}! How can I assist you today? Type "${prefix}help" to see all commands. ✨`, threadID, messageID);
-        }
-
         const commandFilePath = path.join(__dirname, "../../scripts/cmds", `${cmdName}.js`);
 
         if (fs.existsSync(commandFilePath)) {
@@ -46,37 +21,28 @@ module.exports = async function ({ api, event, config }) {
                 const command = require(commandFilePath);
                 return command.onStart({ api, event, args: args.slice(1), config });
             } catch (err) {
-                console.error(err);
-                return api.sendMessage(`❌ Error: Something went wrong while executing the "${cmdName}" command.`, threadID, messageID);
+                return api.sendMessage(`❌ এরর: ${cmdName} কমান্ডটি চালানো সম্ভব হচ্ছে না।`, threadID, messageID);
             }
-        } else {
-            return api.sendMessage(`❌ Invalid Command! Type "${prefix}help" to view the available command list.`, threadID, messageID);
         }
     }
 
-    // ৩. এআই রিপ্লাই লজিক (Inbox অথবা নাম ধরে ডাকলে)
-    const isGroup = event.participantIDs && event.participantIDs.length > 0;
+    // ২. এআই (Gemini) রিপ্লাই লজিক
     const isMentioned = body.toLowerCase().includes(botName.toLowerCase());
+    const isInbox = !event.isGroup;
 
-    if (!isGroup || isMentioned) {
-        // এপিআই কি না থাকলে এআই কাজ করবে না কিন্তু এরর দিবে না
-        if (!geminiApiKey || geminiApiKey === "") {
-            return; 
-        }
+    if (isInbox || isMentioned) {
+        if (!geminiApiKey) return;
 
         try {
             api.sendTypingIndicator(threadID);
-
             const genAI = new GoogleGenerativeAI(geminiApiKey);
             const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
-            const prompt = `Your name is ${botName}. You are a helpful and friendly AI assistant. Answer naturally. User says: ${body}`;
-            
+            const prompt = `Your name is ${botName}. Speak in Bengali naturally. User: ${body}`;
             const result = await model.generateContent(prompt);
             const response = await result.response;
-            const text = response.text();
-
-            return api.sendMessage(text, threadID, messageID);
+            
+            return api.sendMessage(response.text(), threadID, messageID);
         } catch (error) {
             console.error("AI Error:", error);
         }
