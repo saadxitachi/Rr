@@ -1,50 +1,47 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs-extra');
-const login = require("ws3-fca"); // আপনার package.json এ ws3-fca আছে, তাই এটিই দিলাম
+const login = require("ws3-fca"); // আপনার দেওয়া প্যাকেজ অনুযায়ী
 const app = express();
 
 // Uptime Server
-app.get('/', (req, res) => res.send('Bot is Running!'));
-const port = process.env.PORT || 3000;
-app.listen(port, () => console.log(`✅ Server is active on port ${port}`));
+app.get('/', (req, res) => res.send('Izumi Bot Engine is Online!'));
+app.listen(process.env.PORT || 3000, () => console.log('✅ Uptime server active'));
 
 async function startBot() {
     try {
-        const appStatePath = path.resolve(__dirname, 'appstate.json');
-        const configPath = path.resolve(__dirname, 'config.json');
+        const appStatePath = path.join(__dirname, 'appstate.json');
+        const configPath = path.join(__dirname, 'config.json');
 
-        if (!fs.existsSync(appStatePath)) {
-            console.log("❌ Error: appstate.json missing!");
-            return;
-        }
+        if (!fs.existsSync(appStatePath)) throw new Error("appstate.json missing!");
+        if (!fs.existsSync(configPath)) throw new Error("config.json missing!");
 
         const appState = fs.readJsonSync(appStatePath);
         const config = fs.readJsonSync(configPath);
 
-        console.log("🚀 Starting Login Process...");
+        console.log("🚀 Logging into Facebook...");
 
         login({ appState }, (err, api) => {
-            if (err) {
-                console.error("❌ Login failed:", err);
-                return;
-            }
-
-            console.log("✅ Logged in successfully!");
+            if (err) return console.error("❌ Login Error:", err);
+            console.log(`✅ Bot is now online!`);
 
             api.listenMqtt(async (err, event) => {
                 if (err) return;
                 try {
-                    // আপনার ফোল্ডার স্ট্রাকচার অনুযায়ী handlerAction কল করা
+                    // আপনার ফোল্ডার স্ট্রাকচার bot/handler/handlerAction.js অনুযায়ী
                     const handlerAction = require("./bot/handler/handlerAction");
-                    await handlerAction({ api, event, config });
+                    if (typeof handlerAction === 'function') {
+                        await handlerAction({ api, event, config });
+                    } else if (handlerAction.default) {
+                        await handlerAction.default({ api, event, config });
+                    }
                 } catch (e) {
                     console.error("❌ Handler Error:", e.message);
                 }
             });
         });
     } catch (error) {
-        console.error("🚨 Startup Critical Error:", error.message);
+        console.error("🚨 Startup Error:", error.message);
     }
 }
 
