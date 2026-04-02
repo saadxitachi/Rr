@@ -1,41 +1,63 @@
 const fs = require("fs-extra");
 const login = require("fca-project-orion");
-const path = require("path");
-const chalk = require("chalk");
+const express = require('express');
+const chalk = require('chalk');
+const app = express();
 
-// আপনার কনফিগ ফাইল লোড করা
-const configPath = path.join(__dirname, "config.json");
-if (!fs.existsSync(configPath)) {
-    console.error(chalk.red("❌ config.json ফাইলটি খুঁজে পাওয়া যায়নি!"));
-    process.exit(1);
-}
-const config = fs.readJsonSync(configPath);
-
-// AppState (কুকিজ) চেক করা
-const appStatePath = path.join(__dirname, "appstate.json");
-if (!fs.existsSync(appStatePath)) {
-    console.error(chalk.red("❌ appstate.json ফাইলটি নেই! দয়া করে আপনার ফেসবুক কুকিজ দিন।"));
-    process.exit(1);
-}
-const appState = fs.readJsonSync(appStatePath);
-
-// লগইন ফাংশন
-login({ appState }, (err, api) => {
-    if (err) return console.error(chalk.red("❌ লগইন করতে সমস্যা হয়েছে:"), err);
-
-    console.log(chalk.green(`✅ ${config.botName} সফলভাবে লগইন হয়েছে!`));
-
-    api.setOptions(config.apiOptions || { listenEvents: true, selfListen: false });
-
-    // মেসেজ শোনার জন্য লিসেনার
-    api.listenMqtt(async (err, event) => {
-        if (err) return console.error(chalk.red("❌ লিসেনারে এরর:"), err);
-
-        try {
-            const handlerAction = require("./bot/handler/handlerAction");
-            await handlerAction({ api, event, config });
-        } catch (error) {
-            console.error(chalk.red("❌ হ্যান্ডলার এরর:"), error);
-        }
-    });
+// ১. Uptime Server (বটকে জাগিয়ে রাখার জন্য)
+app.get('/', (req, res) => {
+  res.send('Izumi Bot is alive and running!');
 });
+
+app.listen(3000, () => {
+  console.log(chalk.cyan('✅ Uptime server is active on port 3000'));
+});
+
+// ২. মেইন বটের কাজ এখান থেকে শুরু
+async function startBot() {
+    try {
+        // appstate.json চেক করা
+        if (!fs.existsSync("./appstate.json")) {
+            console.error(chalk.red("❌ এরর: appstate.json ফাইলটি পাওয়া যায়নি!"));
+            return;
+        }
+        const appState = fs.readJsonSync("./appstate.json");
+
+        // config.json থেকে ডাটা নেওয়া (আপনার আগের বটের মতো)
+        if (!fs.existsSync("./config.json")) {
+            console.error(chalk.red("❌ এরর: config.json ফাইলটি পাওয়া যায়নি!"));
+            return;
+        }
+        const config = fs.readJsonSync("./config.json");
+
+        console.log(chalk.yellow("🚀 Izumi Bot লগইন করার চেষ্টা করছে..."));
+
+        login({ appState }, (err, api) => {
+            if (err) {
+                console.error(chalk.red("❌ লগইন এরর:"), err);
+                return;
+            }
+
+            console.log(chalk.green(`✅ ${config.botName || "Izumi"} অনলাইনে এসেছে!`));
+
+            api.setOptions({ listenEvents: true, selfListen: false });
+
+            api.listenMqtt(async (err, event) => {
+                if (err) return;
+
+                // হ্যান্ডলার ফাইল কল করা
+                try {
+                    const handlerAction = require("./bot/handler/handlerAction");
+                    await handlerAction({ api, event, config });
+                } catch (e) {
+                    console.error(chalk.red("❌ হ্যান্ডলার এরর:"), e);
+                }
+            });
+        });
+    } catch (error) {
+        console.error(chalk.red("❌ স্টার্টআপ এরর:"), error);
+    }
+}
+
+// ৩. বট চালু করা
+startBot();
