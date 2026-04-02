@@ -1,27 +1,51 @@
-const { spawn } = require("child_process");
+/**
+ * Izumi Bot - Integrated Version
+ */
 const express = require('express');
+const axios = require("axios");
+const fs = require("fs-extra");
+const path = require("path");
+const login = require("fca-project-orion"); // অথবা আপনার package.json এ থাকা FCA
 const app = express();
 
-// Uptime Server
-app.get('/', (req, res) => res.send('Izumi Bot Engine is Running!'));
-app.listen(process.env.PORT || 3000, () => {
-  console.log('✅ Uptime server active');
-});
+// ১. Uptime Server (যাতে Render বটকে বন্ধ না করে)
+app.get('/', (req, res) => res.send('Izumi Bot is Online!'));
+app.listen(process.env.PORT || 3000, () => console.log('✅ Server running on port 3000'));
 
-function startBot() {
-    // এখানে Goat.js ফাইলটি রান করা হচ্ছে
-    const child = spawn("node", ["Goat.js"], {
-        cwd: __dirname,
-        stdio: "inherit",
-        shell: true
-    });
+// ২. মেইন বটের কাজ
+async function startBot() {
+    try {
+        const appStatePath = path.join(__dirname, 'appstate.json');
+        const configPath = path.join(__dirname, 'config.json');
 
-    child.on("close", (code) => {
-        if (code === 2) {
-            console.log("🔄 Restarting Bot...");
-            startBot();
-        }
-    });
+        if (!fs.existsSync(appStatePath)) throw new Error("appstate.json missing!");
+        if (!fs.existsSync(configPath)) throw new Error("config.json missing!");
+
+        const appState = fs.readJsonSync(appStatePath);
+        const config = fs.readJsonSync(configPath);
+
+        console.log("🚀 Logging into Facebook...");
+
+        login({ appState }, (err, api) => {
+            if (err) return console.error("❌ Login Error:", err);
+
+            console.log(`✅ ${config.botName || 'Bot'} is now online!`);
+
+            api.listenMqtt(async (err, event) => {
+                if (err) return;
+                try {
+                    // আপনার ফোল্ডার অনুযায়ী পাথ (bot/handler/handlerAction.js)
+                    const handlerAction = require("./bot/handler/handlerAction");
+                    await handlerAction({ api, event, config });
+                } catch (e) {
+                    console.error("❌ Handler Error:", e.message);
+                }
+            });
+        });
+    } catch (error) {
+        console.error("🚨 Startup Error:", error.message);
+    }
 }
 
 startBot();
+          
