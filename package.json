@@ -1,19 +1,18 @@
 {
-  "name": "izumi-bot",
+  "name": "real-mind-chatbot",
   "version": "1.0.0",
-  "description": "Messenger chatbot named Izumi",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
   },
-  "author": "Izumi",
-  "license": "MIT",
   "dependencies": {
     "fca-project-orion": "latest",
     "axios": "^1.6.0",
     "fs-extra": "^11.1.1",
-    "path": "^0.12.7",
     "chalk": "^4.1.2",
     "@google/generative-ai": "^0.21.0"
+  },
+  "engines": {
+    "node": "20.x"
   }
 }
