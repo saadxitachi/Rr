@@ -1,40 +1,41 @@
-/**
- * Izumi Bot - Integrated Version
- */
 const express = require('express');
-const axios = require("axios");
-const fs = require("fs-extra");
-const path = require("path");
-const login = require("fca-project-orion"); // অথবা আপনার package.json এ থাকা FCA
+const path = require('path');
+const fs = require('fs-extra');
+const login = require("ws3-fca"); // আপনার package.json এ ws3-fca আছে, তাই এটিই দিলাম
 const app = express();
 
-// ১. Uptime Server (যাতে Render বটকে বন্ধ না করে)
-app.get('/', (req, res) => res.send('Izumi Bot is Online!'));
-app.listen(process.env.PORT || 3000, () => console.log('✅ Server running on port 3000'));
+// Uptime Server
+app.get('/', (req, res) => res.send('Bot is Running!'));
+const port = process.env.PORT || 3000;
+app.listen(port, () => console.log(`✅ Server is active on port ${port}`));
 
-// ২. মেইন বটের কাজ
 async function startBot() {
     try {
-        const appStatePath = path.join(__dirname, 'appstate.json');
-        const configPath = path.join(__dirname, 'config.json');
+        const appStatePath = path.resolve(__dirname, 'appstate.json');
+        const configPath = path.resolve(__dirname, 'config.json');
 
-        if (!fs.existsSync(appStatePath)) throw new Error("appstate.json missing!");
-        if (!fs.existsSync(configPath)) throw new Error("config.json missing!");
+        if (!fs.existsSync(appStatePath)) {
+            console.log("❌ Error: appstate.json missing!");
+            return;
+        }
 
         const appState = fs.readJsonSync(appStatePath);
         const config = fs.readJsonSync(configPath);
 
-        console.log("🚀 Logging into Facebook...");
+        console.log("🚀 Starting Login Process...");
 
         login({ appState }, (err, api) => {
-            if (err) return console.error("❌ Login Error:", err);
+            if (err) {
+                console.error("❌ Login failed:", err);
+                return;
+            }
 
-            console.log(`✅ ${config.botName || 'Bot'} is now online!`);
+            console.log("✅ Logged in successfully!");
 
             api.listenMqtt(async (err, event) => {
                 if (err) return;
                 try {
-                    // আপনার ফোল্ডার অনুযায়ী পাথ (bot/handler/handlerAction.js)
+                    // আপনার ফোল্ডার স্ট্রাকচার অনুযায়ী handlerAction কল করা
                     const handlerAction = require("./bot/handler/handlerAction");
                     await handlerAction({ api, event, config });
                 } catch (e) {
@@ -43,9 +44,8 @@ async function startBot() {
             });
         });
     } catch (error) {
-        console.error("🚨 Startup Error:", error.message);
+        console.error("🚨 Startup Critical Error:", error.message);
     }
 }
 
 startBot();
-          
